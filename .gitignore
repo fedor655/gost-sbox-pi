@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# пересчитываемый вывод скриптов остаётся локально;
+# эталонные копии лежат в results/
+src/out_*.txt
+src/*.log
+src/*.npy
+
+.DS_Store
+Thumbs.db

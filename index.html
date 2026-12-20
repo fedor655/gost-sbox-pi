@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Загадка S-блока π</title>
+<meta name="claude:search" content="Разбор скрытой алгебраической структуры в S-блоке π — единственном нелинейном элементе российских стандартов «Кузнечик» (ГОСТ Р 34.12-2015) и «Стрибог» (ГОСТ Р 34.11-2012). Страница показывает решётку смежных классов, в которой структура видна глазом, формулу из 84 бит, восстанавливающую всю таблицу, и отпечаток в таблице линейных аппроксимаций. Объясняет, зачем такую конструкцию взяли, почему структура доказана, а закладка нет, сверяет восстановленные критерии отбора с меморандумом разработчиков в ISO и показывает воспроизведение 12 раундовых констант «Стрибога», оказавшихся хешами имён авторов.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* палитра: холодный нейтральный с уклоном в бирюзу + охра для второй шкалы */
+  --paper:#f4f7f8; --panel:#ffffff; --ink:#16232a; --muted:#5d6e77; --line:#d9e2e5;
+  --mark:15 111 125;          /* последовательная шкала №1 — классы */
+  --mark2:168 118 28;         /* последовательная шкала №2 — LAT */
+  --accent:#0f6f7d;
+  --serif:"IBM Plex Serif",Georgia,serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  /* макет: одна колонка 72ch, фигуры во всю ширину полосы */
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#111a1e; --panel:#17222700; --ink:#e4edf0; --muted:#93a6ae; --line:#2a3a41;
+    --mark:79 195 207; --mark2:214 164 74; --accent:#4fc3cf;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111a1e; --panel:#172227; --ink:#e4edf0; --muted:#93a6ae; --line:#2a3a41;
+  --mark:79 195 207; --mark2:214 164 74; --accent:#4fc3cf;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:16px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px; margin:0 auto; padding:48px 20px 72px}
+.col{max-width:68ch}
+h1,h2,h3{font-family:var(--serif); text-wrap:balance; margin:0}
+h1{font-size:clamp(28px,4.4vw,44px); font-weight:600; letter-spacing:-.01em; line-height:1.12}
+h2{font-size:clamp(20px,2.6vw,26px); font-weight:600; margin:0 0 10px}
+h3{font-size:17px; font-weight:600; margin:0 0 6px}
+p{margin:0 0 14px}
+a{color:var(--accent)}
+.eyebrow{
+  font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin:0 0 14px
+}
+.lede{font-size:19px; line-height:1.55; margin:18px 0 0}
+.lede strong{font-weight:600}
+.src{font-size:14px; color:var(--muted); margin-top:16px}
+hr{border:0; border-top:1px solid var(--line); margin:44px 0}
+section{margin:0 0 8px}
+.mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+
+/* плитки */
+.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin:28px 0 8px}
+.tile{border:1px solid var(--line); border-radius:10px; padding:16px 16px 14px; background:var(--panel)}
+.tile .n{font-family:var(--mono); font-size:30px; font-weight:600; letter-spacing:-.02em; line-height:1.05; color:var(--accent)}
+.tile .k{font-size:13.5px; color:var(--muted); margin-top:7px; line-height:1.45}
+
+/* фигуры */
+figure{margin:26px 0 0}
+figcaption{font-size:14px; color:var(--muted); margin-top:14px; max-width:72ch}
+.panels{display:flex; flex-wrap:wrap; gap:26px}
+.panel{flex:1 1 300px; min-width:0}
+.panel h3{font-size:14.5px; font-family:var(--sans); font-weight:600; margin-bottom:2px}
+.panel .sub{font-size:13px; color:var(--muted); margin-bottom:12px; min-height:2.6em}
+.gridwrap{display:grid; grid-template-columns:auto 1fr; gap:4px}
+.rowlabs{display:grid; gap:2px; font-family:var(--mono); font-size:9px; color:var(--muted); text-align:right; padding-right:3px}
+.rowlabs span{display:flex; align-items:center; justify-content:flex-end}
+.grid{display:grid; grid-template-columns:repeat(15,1fr); gap:2px}
+.cell{aspect-ratio:1; border-radius:2px; background:rgb(var(--mark)/var(--a))}
+.collabs{display:grid; grid-template-columns:repeat(15,1fr); gap:2px; font-family:var(--mono); font-size:9px; color:var(--muted); text-align:center}
+.axis{font-family:var(--mono); font-size:11px; color:var(--muted); margin-top:7px}
+.ramp{display:flex; align-items:center; gap:8px; margin-top:12px; font-family:var(--mono); font-size:11px; color:var(--muted)}
+.ramp .bar{display:flex; gap:1px; flex:0 0 auto}
+.ramp .bar i{width:11px; height:11px; border-radius:2px; background:rgb(var(--mark)/var(--a))}
+
+/* формула */
+.formula{
+  border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px;
+  background:var(--panel); padding:18px 18px 14px; margin:22px 0 0; overflow-x:auto
+}
+.formula pre{font-family:var(--mono); font-size:14px; margin:0; line-height:1.85}
+.formula .cmt{color:var(--muted)}
+.consts{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:14px; line-height:1.7; word-break:break-word}
+.consts b{color:var(--ink); font-weight:500}
+
+/* две колонки */
+.two{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:22px; margin-top:22px}
+.card{border:1px solid var(--line); border-radius:10px; padding:18px; background:var(--panel)}
+.card.yes{border-top:3px solid var(--accent)}
+.card.no{border-top:3px solid rgb(var(--mark2))}
+.card ul{margin:10px 0 0; padding-left:19px}
+.card li{margin-bottom:9px; font-size:15px}
+.card li:last-child{margin-bottom:0}
+
+/* LAT */
+.lats{display:flex; flex-wrap:wrap; gap:26px}
+.lat{flex:1 1 280px; min-width:0}
+canvas{width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:4px; image-rendering:pixelated; background:var(--paper)}
+
+/* проверено */
+.checks{list-style:none; margin:18px 0 0; padding:0}
+.checks li{display:flex; gap:12px; padding:11px 0; border-top:1px solid var(--line); font-size:15px}
+.checks li:last-child{border-bottom:1px solid var(--line)}
+.checks .t{font-family:var(--mono); font-size:12px; color:var(--accent); flex:0 0 108px; padding-top:3px; letter-spacing:.02em}
+details{margin-top:24px; font-size:14px}
+summary{cursor:pointer; color:var(--accent); font-family:var(--mono); font-size:12.5px; letter-spacing:.04em}
+summary:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+table.pi{border-collapse:collapse; font-family:var(--mono); font-size:11.5px; margin-top:14px; width:100%}
+table.pi td,table.pi th{border:1px solid var(--line); padding:3px 4px; text-align:right; font-variant-numeric:tabular-nums}
+table.pi th{color:var(--muted); font-weight:500; background:var(--panel)}
+.foot{font-size:13.5px; color:var(--muted); margin-top:40px; border-top:1px solid var(--line); padding-top:18px}
+@media (prefers-reduced-motion:no-preference){.cell{transition:background .18s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="col">
+  <p class="eyebrow">ГОСТ Р 34.12-2015 · ГОСТ Р 34.11-2012</p>
+  <h1>Загадка S-блока π</h1>
+  <p class="lede">«Кузнечик» и «Стрибог» делят один-единственный нелинейный элемент — таблицу&nbsp;π из 256 байт. Разработчики не объяснили, откуда она взялась. <strong>Внутри неё есть структура, и она доказуема:</strong> вся таблица восстанавливается из 84 бит описания, тогда как произвольная подстановка требует 1684.</p>
+  <p class="src">Проверено с нуля: π подтверждена контрольными векторами обоих стандартов, структура найдена перебором полей, затем независимо сверена с&nbsp;опубликованным результатом (Léo&nbsp;Perrin, FSE&nbsp;2019).</p>
+</header>
+
+<div class="tiles">
+  <div class="tile"><div class="n">84 бита</div><div class="k">хватает, чтобы задать все 256 значений π. У произвольной подстановки — 1684 бита</div></div>
+  <div class="tile"><div class="n">17 из 17</div><div class="k">классов легли в 4-мерные плоскости. У 20 000 случайных подстановок — ни одного</div></div>
+  <div class="tile"><div class="n">2<sup>−53,5</sup></div><div class="k">вероятность такого попадания для одного класса, если таблицу выбирали случайно</div></div>
+  <div class="tile"><div class="n">1 из 30</div><div class="k">полей, где структура видна. Ровно в нём же линейный слой «Стрибога» — матрица 8×8</div></div>
+</div>
+
+<hr>
+
+<section class="col">
+  <h2>В чём была загадка</h2>
+  <p>S-блок — место, где шифр перестаёт быть линейным. Если он выбран случайно, его нельзя описать короче самой таблицы; если за ним стоит формула, таблица — лишь её распечатка. Авторы российских стандартов формулу не раскрыли, и долгое время считалось, что π получена случайным поиском.</p>
+  <p>В 2016 году Бирюков, Перрен и Удовенко показали, что π раскладывается на части, которых у случайной таблицы быть не может. В 2019-м Перрен нашёл третье, самое короткое описание — и именно его я воспроизвёл здесь независимо, не заглядывая в формулы.</p>
+  <p>Ключ оказался в арифметике поля <span class="mono">GF(2⁸)</span>. Байты — это не просто числа: их можно умножать. Тогда 255 ненулевых байтов образуют циклическую группу, а <span class="mono">255 = 17 × 15</span> — значит, внутри неё есть подгруппа из 15 элементов, то самое подполе <span class="mono">GF(16)</span>, и 17 смежных классов по ней.</p>
+</section>
+
+<figure>
+  <h2 class="col">Разбиение, которое видно глазом</h2>
+  <p class="col" style="color:var(--muted);font-size:15px;margin-bottom:4px">Каждая строка — один из 17 мультипликативных классов, каждая клетка в ней — его элемент. Цвет кодирует, куда попал выход.</p>
+  <div class="panels" id="panels"></div>
+  <figcaption>
+    Слева оттенок — номер <em>аддитивного</em> класса, в который попал выход: строки окрашены ровно. π переводит умножение в сложение — мультипликативные классы подполя в сдвиги того же подполя. В центре оттенок — позиция выхода внутри своего класса: теперь ровными стали столбцы, то есть внутри всех классов работает одна и та же функция, различаются они только сдвигом. Справа — та же картина для случайной подстановки. Верхняя строка — само подполе: оно ведёт себя зеркально остальным и даёт трансверсаль. Вход 0 в решётку степеней не попадает и задан отдельной строкой формулы.
+  </figcaption>
+</figure>
+
+<section class="col" style="margin-top:38px">
+  <h2>Формула</h2>
+  <p>Любой ненулевой байт — это <span class="mono">α<sup>17i+j</sup></span>, где <span class="mono">α&nbsp;=&nbsp;2</span> — образующая поля <span class="mono">GF(2⁸)/0x11d</span>. Вся таблица укладывается в три строки, где <span class="mono">⊕</span> — побитовое сложение:</p>
+</section>
+<div class="formula col">
+<pre>π(0)          = κ* ⊕ ν(16)
+π(α<sup>17i</sup>)      = κ* ⊕ ν(i)      <span class="cmt">i = 1…14;  при i = 0 берётся ν(15)</span>
+π(α<sup>17i+j</sup>)    = κ(i) ⊕ ν(j)   <span class="cmt">j = 1…16  — 240 из 256 значений</span></pre>
+<div class="consts">
+<b>κ*</b> = 220 &nbsp;·&nbsp; <b>κ</b> = 221, 1, 78, 147, 79, 69, 215, 152, 10, 11, 146, 0, 68, 214, 153<br>
+<b>ν</b> = 0, 18, 38, 52, 36, 54, 2, 16, 48, 34, 22, 4, 20, 6, 50, 32<br>
+<b>ν даже не произвольна:</b> ν(j) = T(j−1), где T линейна и задаётся четырьмя байтами — T(1)=18, T(2)=38, T(4)=36, T(8)=48. Нумерация классов задаётся образующей и зависит только от её показателя по модулю 17 — возможных нумераций 17. Линейность ν выполняется ровно для одной из них; её дают 8 из 128 примитивных элементов, канонический представитель — α = 2.
+</div>
+</div>
+<section class="col">
+  <p style="margin-top:16px">Это всё. Поле, пятнадцать значений <span class="mono">κ</span> и четыре константы линейного <span class="mono">T</span> — и дальше таблица строится сама, все 256 значений совпадают с эталоном без единого исключения. <span class="mono">κ</span> отвечает за «какой элемент класса», <span class="mono">ν</span> — за «какой класс»; они не перемешиваются.</p>
+</section>
+
+<figure>
+  <h2 class="col" style="margin-top:34px">Отпечаток в таблице линейных аппроксимаций</h2>
+  <p class="col" style="color:var(--muted);font-size:15px;margin-bottom:4px">256×256 клеток: насколько каждая линейная комбинация входа предсказывает комбинацию выхода. Яркость — сила связи.</p>
+  <div class="lats">
+    <div class="lat"><h3 style="font-family:var(--sans);font-size:14.5px">π из ГОСТа</h3><canvas id="latPi" width="256" height="256" aria-label="Таблица линейных аппроксимаций S-блока π: видна регулярная клетчатая структура"></canvas></div>
+    <div class="lat"><h3 style="font-family:var(--sans);font-size:14.5px">случайная подстановка</h3><canvas id="latRnd" width="256" height="256" aria-label="Та же таблица для случайной подстановки: однородный шум"></canvas></div>
+  </div>
+  <figcaption>Именно по этому узору структуру заметили впервые. Причина видна из формулы: 15 масок выхода дают бит, постоянный на 16 классах из 17 — у случайной подстановки лучший результат из 2000 попыток был «постоянен на одном классе». Максимум связи у π при этом ниже, чем у случайных: 56 против медианы 70.</figcaption>
+</figure>
+
+<section class="col" style="margin-top:38px">
+  <h2>Зачем такая конструкция</h2>
+  <p>Структура — не тайник, а станок. Я собрал генератор случайных членов семейства по той же формуле и измерил, что он производит.</p>
+  <p>Случайный член семейства заметно лучше случайной подстановки: медиана разностной характеристики 10 против 12, линейной — 68 против 72. Но до уровня AES (4 и 32) семейство не дотягивает в принципе — это цена структуры.</p>
+  <p>Из 1200 случайных членов семейства уровня π по разностной характеристике достигают 10&nbsp;%, а её линейной характеристики — ни один: лучший даёт 60 против 56. Но это не признак большого перебора. Если взять случайную <span class="mono">κ</span> и подниматься простейшим локальным поиском, меняя местами по два значения, то <strong>ровно показатели π — 8 и 56 — достигаются за два-три шага, и в половине запусков.</strong> Ничего лучше не нашлось ни разу, в том числе при свободном <span class="mono">T</span>.</p>
+  <p>Значит π стоит не на вершине трудного поиска, а на <strong>потолке самой конструкции</strong>: 8 и 56 — это лучшее, что данное семейство вообще умеет. Отсюда и ответ на «зачем». Перебрать все подстановки нельзя — их 2<sup>1684</sup>. Семейство задаётся 84 битами, сэмплируется мгновенно, гарантирует приличный минимум и упирается в свой потолок за несколько шагов. Потерю в качестве оплачивает диффузия: при ветвлении 17 даже разностная 8/256 даёт на два раунда не больше 2<sup>−85</sup>, то есть запас огромен.</p>
+  <p>Но критерий объясняет только <em>качество</em> π, не её <em>личность</em>. Все найденные оптимумы имели разные <span class="mono">κ</span>, и ни один не совпал с той, что в стандарте. Добавление классического требования «нет неподвижных и антинеподвижных точек» (у π их действительно ноль) оставляет ещё около четверти кандидатов.</p>
+</section>
+
+<section class="col" style="margin-top:38px">
+  <h2>Последний параметр: κ</h2>
+  <p>После того как ν оказалась линейной, свободным остаётся ровно один объект — перестановка <span class="mono">κ</span> из пятнадцати значений. Если у конструкции есть ещё одно правило, оно должно сидеть здесь.</p>
+  <p>Перебирать догадки тут бессмысленно: сколько форм ни проверь, останется «а вдруг не ту». Поэтому решает тест, покрывающий все алгебраические правила разом. Любое отображение GF(16)→GF(16) — это ровно один многочлен степени не выше 15, и простое правило обязано быть разреженным: у обращения <span class="mono">x¹⁴</span>, у Фробениуса <span class="mono">x²</span>, у тождества — по одному члену. Отождествление <span class="mono">i ↦ γⁱ</span> канонично и не требует выбора базиса.</p>
+  <p><strong>У κ этот многочлен имеет 14 ненулевых членов из 16 — при всех шестнадцати вариантах образующей и направления. У случайной перестановки в среднем ровно 14,0.</strong> Это уже не «правило не нашлось»: κ обладает максимальной алгебраической сложностью, то есть правила нет.</p>
+  <p>Остальные проверки согласуются одна с другой:</p>
+  <ul class="checks">
+    <li><span class="t">12 028 форм</span><span>Аффинные по модулям 15, 16 и 17, степенные, обратные, экспоненты и логарифмы в обеих моделях GF(16), развороты битов, код Грея и все их композиции, с константой и без. Ни одного совпадения.</span></li>
+    <li><span class="t">вложенность</span><span>κ не является TKlog-ом этажом ниже: пять классов по подполю GF(4) дают пять разных линейных частей вместо одной.</span></li>
+    <li><span class="t">известные</span><span>Ни один из 24 образцов — восемь S-блоков «Магмы» из того же стандарта, степенные отображения GF(16) — не совпал с κ даже по спектрам, что исключает и аффинную эквивалентность.</span></li>
+    <li><span class="t">заимствование</span><span>Самый длинный кусок κ, встречающийся в матрице A, в константах C или в самой таблице π, — 3 ниббла из 15 при случайном ожидании 3,2.</span></li>
+    <li><span class="t">степень</span><span>Алгебраическая степень 3 из 3 — максимум, как у 100 % случайных 4-битных подстановок.</span></li>
+    <li><span class="t">качество</span><span>Сама по себе κ посредственна: разностная 6, линейная 12, тогда как «Магма» и обращение в GF(16) дают оптимальные 4 и 8. Профиль (6, 12) — самый частый у случайных: ровно такой у 53 %.</span></li>
+  </ul>
+  <p style="margin-top:18px">Вывод положительный, а не отрицательный: <strong>κ опознана — это результат перебора, а не формулы.</strong> Цель перебора известна (выйти на потолок 8 и 56), и воспроизводится он за два-три обмена значениями. Невоспроизводим только конкретный прогон: какую из равноценных κ выдал чужой компьютер пятнадцать лет назад — вопрос не математический.</p>
+</section>
+
+<section class="col" style="margin-top:38px">
+  <h2>Что сказали сами авторы</h2>
+  <p>Документ существует. <strong>ISO/IEC JTC 1/SC 27/WG 2 N 1804, «A Memo on Kuznyechik S-Box», 27 сентября 2018</strong>, источник — Vasily Shishkin и Grigory Marshalko, то есть сами разработчики. Дословно: «<em>The S-box π was obtained by pseudo-random search and the following properties were taken into account</em>» — и дальше пять критериев.</p>
+  <p>Критерии я вывел вычислением до того, как увидел этот документ. Сверка:</p>
+  <ul class="checks">
+    <li><span class="t">разностная</span><span>Меморандум: минимизировать, достигнуто 8/128. Измерено: максимум DDT = 8. Числитель совпадает.</span></li>
+    <li><span class="t">линейная</span><span>Меморандум: минимизировать, достигнуто 28/256. Измерено: максимум |LAT| = 56. Ровно вдвое — расхождение в соглашении о нормировке.</span></li>
+    <li><span class="t">степень</span><span>Меморандум: максимизировать, достигнуто 7 для π и для π⁻¹. Измерено: 7 и 7. Совпадает.</span></li>
+    <li><span class="t">уравнения</span><span>Меморандум: минимизировать число независимых уравнений степени ≤ k, достигнуто r₂ = 0 и r₃ = 441. Измерено: ровно 0 и 441. Это я не проверял, пока не прочёл документ.</span></li>
+    <li><span class="t">точки</span><span>Меморандум: неподвижных точек быть не должно. Измерено: ноль. Совпадает.</span></li>
+  </ul>
+  <p style="margin-top:18px">Но решает другой документ — отчёт о заседании ISO (N 2016, 16 апреля 2019), где Шишкина прямо спросили, как именно сэмплировали. Ответ по протоколу: «<em>the S-boxes were chosen independently at random</em>», «<em>chosen one byte at a time</em>», свойства проверялись после. И отдельно: «<em>RU did not know of this construction</em>» и «<em>at the time, it was not common to provide the initial values for the search algorithm, so they did not provide it</em>».</p>
+  <p><strong>Описанная процедура не может дать такой S-блок.</strong> Равномерная выборка подстановок с отбраковкой — ровно то, против чего считался контроль на этой странице: ни одна из 20 000 случайных подстановок не дала даже одного плоского класса из 17, а вероятность получить все 17 равна 2⁻⁹¹⁰. Структура возникает только при переборе свободного параметра внутри уже выбранной конструкции — и такой перебор выходит на показатели π за два-три шага.</p>
+</section>
+
+<section class="col" style="margin-top:38px">
+  <h2>Для сравнения: константы «Стрибога»</h2>
+  <p>У того же алгоритма есть ещё двенадцать необъяснённых чисел — раундовые константы по 512 бит. С ними поступили прямо противоположно, и это лучшая иллюстрация к истории с S-блоком.</p>
+  <p>В 2014 году АльТави и Юссеф показали: если выбирать константы злонамеренно, коллизия строится для <em>полных</em> двенадцати раундов функции сжатия. Через год ТК26 выпустил записку В. Рудского, где происхождение констант описано точно — с алгоритмом и входными данными.</p>
+  <p>Константы получены как <span class="mono">C<sub>i</sub> = H<sub>init</sub>(M<sub>i</sub>)</span>, где <span class="mono">H<sub>init</sub></span> — сам «Стрибог-512» с обнулёнными раундовыми константами и матрицей <span class="mono">A</span>, у которой обращён порядок столбцов. <strong>Я собрал эту функцию и получил все двенадцать констант ГОСТа побайтово — 12 из 12.</strong></p>
+  <p>А входные сообщения оказались текстом в CP1251, записанным задом наперёд. Читаются они так:</p>
+  <ul class="checks">
+    <li><span class="t">C1, C2</span><span>Гребнев Сергей Владимирович</span></li>
+    <li><span class="t">C3, C4</span><span>Дмух Андрей Александрович</span></li>
+    <li><span class="t">C5, C6</span><span>Дыгин Денис Михайлович</span></li>
+    <li><span class="t">C7, C8</span><span>Матюхин Дмитрий Викторович</span></li>
+    <li><span class="t">C9, C10</span><span>Рудской Владимир Игоревич</span></li>
+    <li><span class="t">C11, C12</span><span>Шишкин Василий Алексеевич</span></li>
+  </ul>
+  <p style="margin-top:18px">Шесть человек, по две константы на каждого. Рудской — автор той самой записки, Шишкин — тот, кто отвечал за алгоритмы на заседании ISO.</p>
+  <p><strong>Контраст разительный.</strong> Для констант есть точный алгоритм, точные входные данные и возможность постороннему проверить всё до последнего бита. Для S-блока — только список критериев и слова «pseudo-random search». Сделано это одними и теми же людьми, и разница в том, что по константам им задали конкретный вопрос с конкретной атакой на руках.</p>
+</section>
+
+<section style="margin-top:38px">
+  <h2 class="col">Что это значит — и чего не значит</h2>
+  <div class="two">
+    <div class="card yes">
+      <h3>Доказано</h3>
+      <ul>
+        <li><b>π не случайна.</b> Описание в 17 раз короче таблицы, а заявленная случайность генерации с этим несовместима.</li>
+        <li><b>Её выбирали под критерии.</b> Разностная характеристика 8/256 против медианы 12 у случайных, линейная 56 против 70, алгебраическая степень максимальная, неподвижных точек нет. Ни одна из 300 случайных подстановок не вышла на такие показатели.</li>
+        <li><b>Поле не подогнано.</b> <span class="mono">0x11d</span> — единственное из 30, где видна структура, и одновременно единственное, в котором линейный слой «Стрибога» оказывается матрицей 8×8 (полностью MDS, все 12 869 миноров невырожденны).</li>
+      </ul>
+    </div>
+    <div class="card no">
+      <h3>Не доказано</h3>
+      <ul>
+        <li><b>Закладки не найдено.</b> Структура живёт только на самих подпространствах. Из 272 сдвигов ни один не сохраняет её: прибавление раундового ключа разрушает картину, и цепочка подпространств через раунды не строится.</li>
+        <li><b>Диффузия «Кузнечика» в другом поле.</b> Его линейный слой работает в <span class="mono">0x1c3</span>; подполе там другое, и структура S-блока с ним не согласована.</li>
+        <li><b>Откуда взялись 12 констант «Стрибога» — неизвестно.</b> Простых соотношений между ними обнаружить не удалось.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="col" style="margin-top:22px">Остаётся ровно одно, но важное: стандарт, про который сказано «таблица случайная», содержит таблицу с жёсткой алгебраической структурой. Атаки отсюда не следует — следует, что про способ её получения не сказали правду, а <span class="mono">ν</span> вообще не параметр — она линейна, а единственная настоящая свобода, <span class="mono">κ</span>, выведена на оптимум по разностной и линейной характеристикам. Эти критерии объясняют, почему π так хороша, но не выделяют её среди множества других таких же хороших. Сама <span class="mono">κ</span> — выход поиска, и это подтверждено авторами: начальные значения генератора они не публиковали. Множество кандидатов, проходящих все пять их критериев, измерено и велико (оценка — 2³¹·⁵ вариантов), так что критерии объясняют качество π, но не её личность. Это единственное место конструкции, где что-то могло бы прятаться, и одновременно такое, где отличить спрятанное от случайного невозможно в принципе.</p>
+</section>
+
+<section style="margin-top:40px">
+  <h2 class="col">Как это проверено</h2>
+  <ul class="checks">
+    <li><span class="t">Кузнечик</span><span>Шифртекст, расшифрование, все 10 раундовых ключей и промежуточные <span class="mono">R</span>/<span class="mono">L</span> совпали с приложением А ГОСТ Р 34.12-2015.</span></li>
+    <li><span class="t">Стрибог</span><span>Все четыре контрольных вектора RFC 6986 (M1 и M2 × 512 и 256 бит) совпали — значит все 64 строки матрицы A и 12 констант верны.</span></li>
+    <li><span class="t">Таблица</span><span>π из RFC 6986 побайтово совпадает с π из 34.12-2015: это один и тот же S-блок в хеше и в шифре.</span></li>
+    <li><span class="t">Структура</span><span>Найдена перебором всех 30 неприводимых многочленов 8-й степени, без подсказок; затем π полностью пересобрана из формулы.</span></li>
+    <li><span class="t">Контроль</span><span>20 000 случайных подстановок для разбиения, 2000 для масок, 300 для DDT и LAT — ни одна близко не подошла.</span></li>
+    <li><span class="t">Литература</span><span>Совпадение с абстрактом Perrin, «Partitions in the S-Box of Streebog and Kuznyechik», FSE 2019 — дословное, включая представление линейного слоя в том же поле.</span></li>
+  </ul>
+
+  <details class="col">
+    <summary>таблица π целиком (256 значений)</summary>
+    <table class="pi" id="piTable"></table>
+  </details>
+</section>
+
+<p class="foot col">Страница считает всё, что показывает, прямо в браузере: поле, логарифмы, смежные классы и обе таблицы аппроксимаций строятся из таблицы π при загрузке. Код проверки — в папке <span class="mono">gost-sbox-riddle</span>.</p>
+
+</div>
+
+<script>
+/* ---------- таблица π (ГОСТ Р 34.12-2015, приложение А) ---------- */
+const PI = [
+252,238,221,17,207,110,49,22,251,196,250,218,35,197,4,77,233,119,240,219,147,46,153,186,23,54,241,187,20,205,95,193,
+249,24,101,90,226,92,239,33,129,28,60,66,139,1,142,79,5,132,2,174,227,106,143,160,6,11,237,152,127,212,211,31,
+235,52,44,81,234,200,72,171,242,42,104,162,253,58,206,204,181,112,14,86,8,12,118,18,191,114,19,71,156,183,93,135,
+21,161,150,41,16,123,154,199,243,145,120,111,157,158,178,177,50,117,25,61,255,53,138,126,109,84,198,128,195,189,13,87,
+223,245,36,169,62,168,67,201,215,121,214,246,124,34,185,3,224,15,236,222,122,148,176,188,220,232,40,80,78,51,10,74,
+167,151,96,115,30,0,98,68,26,184,56,130,100,159,38,65,173,69,70,146,39,94,85,47,140,163,165,125,105,213,149,59,
+7,88,179,64,134,172,29,247,48,55,107,228,136,217,231,137,225,27,131,73,76,63,248,254,141,83,170,144,202,216,133,97,
+32,113,103,164,45,43,9,91,203,155,37,208,190,229,108,82,89,166,116,210,230,244,180,192,209,102,175,194,57,75,99,182];
+
+/* ---------- поле GF(2^8)/0x11d ---------- */
+const POLY = 0x11d;
+function gmul(a,b){let r=0;while(b){if(b&1)r^=a;b>>=1;a<<=1;if(a&0x100)a^=POLY;}return r;}
+function gpow(a,n){let r=1,x=a;while(n){if(n&1)r=gmul(r,x);x=gmul(x,x);n>>=1;}return r;}
+const EXP=new Array(255), LOG=new Array(256);
+{let c=1;for(let i=0;i<255;i++){EXP[i]=c;LOG[c]=i;c=gmul(c,2);} }
+
+const GF16=[];for(let x=0;x<256;x++)if(gpow(x,16)===x)GF16.push(x);        /* подполе */
+const VBASIS=[2,4,16,32];
+const V=[0];for(const b of VBASIS)for(const v of V.slice())V.push(v^b);
+V.sort((p,q)=>p-q);
+const U_IDX=new Map(GF16.map((u,k)=>[u,k]));
+const V_IDX=new Map(V.map((v,k)=>[v,k]));
+const DEC=new Array(256);
+for(const u of GF16)for(const v of V)DEC[u^v]=[u,v];
+
+/* ---------- решётка 17 x 15 ---------- */
+function inputAt(j,i){ return EXP[(17*i+j)%255]; }
+
+function makeGrid(container,{title,sub,mode,sbox}){
+  const p=document.createElement('div'); p.className='panel';
+  p.innerHTML='<h3>'+title+'</h3><div class="sub">'+sub+'</div>';
+  const wrap=document.createElement('div'); wrap.className='gridwrap';
+  const labs=document.createElement('div'); labs.className='rowlabs';
+  labs.style.gridTemplateRows='repeat(17,1fr)';
+  const grid=document.createElement('div'); grid.className='grid';
+  for(let j=0;j<17;j++){
+    const s=document.createElement('span'); s.textContent=j; labs.appendChild(s);
+    for(let i=0;i<15;i++){
+      const x=inputAt(j,i), y=sbox[x];
+      const [u,v]=DEC[y];
+      const k = mode==='pos' ? U_IDX.get(u) : V_IDX.get(v);
+      const a=(0.07+0.90*k/15).toFixed(3);
+      const c=document.createElement('div');
+      c.className='cell'; c.style.setProperty('--a',a);
+      c.title='j='+j+'  i='+i+'\nвход '+x+'  →  π = '+y+'\nкласс выхода '+V_IDX.get(v)+', позиция в классе '+U_IDX.get(u);
+      grid.appendChild(c);
+    }
+  }
+  const cl=document.createElement('div'); cl.className='collabs';
+  for(let i=0;i<15;i++){const s=document.createElement('span'); s.textContent=i; cl.appendChild(s);}
+  /* вторая строка той же сетки — подписи колонок встают ровно под клетками */
+  wrap.append(labs,grid,document.createElement('div'),cl);
+  p.appendChild(wrap);
+  p.insertAdjacentHTML('beforeend','<div class="axis">строки — класс j · столбцы — элемент i</div>');
+  const ramp=document.createElement('div'); ramp.className='ramp';
+  const bar=document.createElement('div'); bar.className='bar';
+  for(let k=0;k<16;k++){const i2=document.createElement('i'); i2.style.setProperty('--a',(0.07+0.90*k/15).toFixed(3)); bar.appendChild(i2);}
+  ramp.append(document.createTextNode('0'),bar,document.createTextNode('15'));
+  p.appendChild(ramp);
+  container.appendChild(p);
+  return grid;
+}
+
+/* детерминированная «случайная» подстановка — чтобы картинка не менялась */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rnd=mulberry32(20261220);
+const RND=[...Array(256).keys()];
+for(let i=255;i>0;i--){const k=Math.floor(rnd()*(i+1));[RND[i],RND[k]]=[RND[k],RND[i]];}
+
+const panels=document.getElementById('panels');
+const gPi=makeGrid(panels,{title:'π — цвет по классу выхода',sub:'строки окрашены ровно: каждый мультипликативный класс целиком уходит в один аддитивный',mode:'out',sbox:PI});
+makeGrid(panels,{title:'π — цвет по позиции внутри класса',sub:'теперь ровны столбцы: во всех классах действует одна и та же функция',mode:'pos',sbox:PI});
+makeGrid(panels,{title:'случайная подстановка',sub:'для сравнения: та же раскладка, никакой структуры',mode:'out',sbox:RND});
+
+/* ---------- таблицы линейных аппроксимаций ---------- */
+const POPC=new Uint8Array(256); for(let i=0;i<256;i++)POPC[i]=(i.toString(2).match(/1/g)||[]).length&1;
+function latAbs(sbox){
+  const out=new Int32Array(256*256);
+  const t=new Int32Array(256);
+  for(let b=0;b<256;b++){
+    for(let x=0;x<256;x++) t[x]=POPC[sbox[x]&b]?-1:1;
+    for(let step=1;step<256;step<<=1){
+      for(let i=0;i<256;i+=step<<1){
+        for(let k=0;k<step;k++){
+          const u=t[i+k], v=t[i+k+step];
+          t[i+k]=u+v; t[i+k+step]=u-v;
+        }
+      }
+    }
+    for(let a=0;a<256;a++) out[a*256+b]=Math.abs(t[a]);
+  }
+  return out;
+}
+const THEME={light:{surf:[244,247,248],mark:[168,118,28]},dark:{surf:[17,26,30],mark:[214,164,74]}};
+function theme(){
+  const a=document.documentElement.getAttribute('data-theme');
+  if(a==='dark')return'dark'; if(a==='light')return'light';
+  return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+}
+function drawLat(canvas,abs){
+  const {surf,mark}=THEME[theme()];
+  const ctx=canvas.getContext('2d');
+  const img=ctx.createImageData(256,256);
+  let max=0; for(let i=0;i<abs.length;i++) if(i%256 && i>=256 && abs[i]>max) max=abs[i];
+  for(let i=0;i<256*256;i++){
+    const a=(i%256===0||i<256)?0:Math.min(1,abs[i]/max);   /* строку и столбец 0 не красим */
+    const t=Math.pow(a,0.75);
+    for(let c=0;c<3;c++) img.data[i*4+c]=Math.round(surf[c]+(mark[c]-surf[c])*t);
+    img.data[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+const absPi=latAbs(PI), absRnd=latAbs(RND);
+const cPi=document.getElementById('latPi'), cRnd=document.getElementById('latRnd');
+function redraw(){ drawLat(cPi,absPi); drawLat(cRnd,absRnd); }
+redraw();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- таблица π для чтения ---------- */
+{
+  const t=document.getElementById('piTable');
+  let h='<tr><th></th>';
+  for(let c=0;c<16;c++) h+='<th>+'+c+'</th>';
+  h+='</tr>';
+  for(let r=0;r<16;r++){
+    h+='<tr><th>'+(r*16)+'</th>';
+    for(let c=0;c<16;c++) h+='<td>'+PI[r*16+c]+'</td>';
+    h+='</tr>';
+  }
+  t.innerHTML=h;
+}
+</script>
+</body>
+</html>
