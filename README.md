@@ -1,5 +1,7 @@
 # Загадка S-блока π: «Кузнечик» и «Стрибог»
 
+> Unfortunately, this page is not available in English yet. You can translate it yourself, for example with your browser's built-in translator.
+
 Независимая реконструкция скрытой структуры S-блока **π** — единственного
 нелинейного элемента российских криптостандартов ГОСТ Р 34.12-2015 («Кузнечик»)
 и ГОСТ Р 34.11-2012 («Стрибог»), — выполненная с нуля, вычислением, с полной
